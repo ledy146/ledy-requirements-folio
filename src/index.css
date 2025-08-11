@@ -49,6 +49,7 @@
     --gradient-primary: linear-gradient(135deg, hsl(270 91% 65%), hsl(290 91% 75%));
     --gradient-secondary: linear-gradient(180deg, hsl(260 8% 12%), hsl(260 10% 8%));
     --gradient-hero: linear-gradient(135deg, hsl(260 6% 8%) 0%, hsl(270 15% 12%) 50%, hsl(280 20% 10%) 100%);
+    --gradient-dynamic: linear-gradient(45deg, hsl(270 100% 8%), hsl(280 90% 12%), hsl(290 85% 15%), hsl(270 100% 8%));
     
     /* Shadows */
     --shadow-primary: 0 10px 40px -10px hsl(270 91% 65% / 0.3);
@@ -67,8 +68,10 @@
   }
 
   body {
-    @apply bg-background text-foreground;
-    background: hsl(var(--background));
+    @apply text-foreground;
+    background: var(--gradient-dynamic);
+    background-size: 400% 400%;
+    animation: gradientShift 8s ease-in-out infinite;
     font-feature-settings: "rlig" 1, "calt" 1;
   }
 
@@ -114,6 +117,19 @@
     background: hsl(var(--card) / 0.8);
     backdrop-filter: blur(16px);
     border: 1px solid hsl(var(--border) / 0.3);
+  }
+
+  /* Gradient animation */
+  @keyframes gradientShift {
+    0% {
+      background-position: 0% 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+    100% {
+      background-position: 0% 50%;
+    }
   }
 }
 
