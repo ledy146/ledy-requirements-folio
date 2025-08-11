@@ -12,7 +12,11 @@ const Hero = () => {
   };
 
   return (
-    <section id="hero" className="min-h-screen bg-gradient-hero relative overflow-hidden">
+    <section id="hero" className="min-h-screen relative overflow-hidden" style={{
+      background: 'var(--gradient-dynamic)',
+      backgroundSize: '400% 400%',
+      animation: 'gradientShift 12s ease-in-out infinite'
+    }}>
       {/* Background decoration */}
       <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-primary/10" />
       
