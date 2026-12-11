@@ -1,62 +1,91 @@
-import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
+import { useEffect, useRef, useState } from "react";
+import { Menu, X } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { navItems, profile } from "@/data/portfolio";
 
 const Navigation = () => {
-  const [isScrolled, setIsScrolled] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [current, setCurrent] = useState("inicio");
+  const toggleRef = useRef<HTMLButtonElement>(null);
 
+  // Marca la sección que cruza el centro de la pantalla
   useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 50);
-    };
-
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
+    const observer = new IntersectionObserver(
+      (entries) => entries.forEach((entry) => entry.isIntersecting && setCurrent(entry.target.id)),
+      { rootMargin: "-50% 0px -50% 0px" },
+    );
+    navItems.forEach((item) => {
+      const section = document.getElementById(item.id);
+      if (section) observer.observe(section);
+    });
+    return () => observer.disconnect();
   }, []);
 
-  const scrollToSection = (sectionId: string) => {
-    const element = document.getElementById(sectionId);
-    if (element) {
-      element.scrollIntoView({ behavior: "smooth" });
-    }
-  };
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+        toggleRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open]);
 
   return (
-    <nav
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        isScrolled ? "glass shadow-card" : ""
-      }`}
-    >
-      <div className="container mx-auto px-6 py-4">
-        <div className="flex items-center justify-between">
-          <Button
-            variant="ghost"
-            onClick={() => scrollToSection("hero")}
-            className="text-xl font-bold text-primary hover:text-primary-glow"
-          >
-            Ledy Astudillo
-          </Button>
+    <header className="sticky top-0 z-50 border-b bg-background">
+      <nav aria-label="Principal" className="shell flex h-16 items-center justify-between">
+        <a href="#inicio" className="text-lg font-semibold" onClick={() => setOpen(false)}>
+          {profile.name}
+        </a>
 
-          <div className="hidden md:flex items-center space-x-8">
-            {[
-              { label: "Inicio", id: "hero" },
-              { label: "Sobre mí", id: "about" },
-              { label: "Habilidades", id: "skills" },
-              { label: "Proyectos", id: "projects" },
-              { label: "Contacto", id: "contact" },
-            ].map((item) => (
-              <Button
-                key={item.id}
-                variant="ghost"
-                onClick={() => scrollToSection(item.id)}
-                className="text-foreground hover:text-primary transition-colors"
+        <ul className="hidden items-center gap-7 lg:flex">
+          {navItems.map((item) => (
+            <li key={item.id}>
+              <a
+                href={`#${item.id}`}
+                aria-current={current === item.id ? "true" : undefined}
+                className={cn(
+                  "border-b-2 py-2 text-[0.9375rem] font-medium transition-colors hover:text-foreground",
+                  current === item.id ? "border-orchid text-foreground" : "border-transparent text-muted-foreground",
+                )}
               >
                 {item.label}
-              </Button>
-            ))}
-          </div>
-        </div>
+              </a>
+            </li>
+          ))}
+        </ul>
+
+        <button
+          ref={toggleRef}
+          type="button"
+          className="-mr-2.5 flex h-11 w-11 items-center justify-center rounded-md lg:hidden"
+          aria-expanded={open}
+          aria-controls="menu-movil"
+          aria-label={open ? "Cerrar menú" : "Abrir menú"}
+          onClick={() => setOpen(!open)}
+        >
+          {open ? <X aria-hidden /> : <Menu aria-hidden />}
+        </button>
+      </nav>
+
+      <div
+        id="menu-movil"
+        hidden={!open}
+        className="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto border-b bg-background shadow-lg lg:hidden"
+      >
+        <ul className="shell divide-y py-2">
+          {navItems.map((item) => (
+            <li key={item.id}>
+              <a href={`#${item.id}`} className="block py-3.5 text-lg" onClick={() => setOpen(false)}>
+                {item.label}
+              </a>
+            </li>
+          ))}
+        </ul>
       </div>
-    </nav>
+    </header>
   );
 };
 

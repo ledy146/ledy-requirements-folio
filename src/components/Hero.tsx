@@ -1,92 +1,106 @@
+import { useState, type PointerEvent } from "react";
+import { Download, Linkedin, Mail, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { ChevronDown, Download, MessageCircle } from "lucide-react";
+import { cn } from "@/lib/utils";
 import profileImage from "@/assets/profile-image.jpg";
+import { practices, profile } from "@/data/portfolio";
 
 const Hero = () => {
-  const scrollToSection = (sectionId: string) => {
-    const element = document.getElementById(sectionId);
-    if (element) {
-      element.scrollIntoView({ behavior: "smooth" });
-    }
+  const [active, setActive] = useState(0);
+
+  // Los nodos se desplazan levemente hacia el cursor
+  const onPointerMove = (event: PointerEvent<HTMLElement>) => {
+    if (event.pointerType !== "mouse") return;
+    const { currentTarget: section, clientX, clientY } = event;
+    const box = section.getBoundingClientRect();
+    section.style.setProperty("--px", `${((clientX - box.left) / box.width - 0.5) * 16}px`);
+    section.style.setProperty("--py", `${((clientY - box.top) / box.height - 0.5) * 16}px`);
   };
 
   return (
-    <section id="hero" className="min-h-screen relative overflow-hidden" style={{
-      background: 'var(--gradient-dynamic)',
-      backgroundSize: '400% 400%',
-      animation: 'gradientShift 12s ease-in-out infinite'
-    }}>
-      {/* Background decoration */}
-      <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-primary/10" />
-      
-      <div className="container mx-auto px-6 pt-32 pb-16 relative z-10">
-        <div className="flex flex-col items-center text-center max-w-4xl mx-auto">
-          {/* Profile Image */}
-          <div className="relative mb-8">
-            <div className="w-40 h-40 rounded-full overflow-hidden glow">
-              <img
-                src={profileImage}
-                alt="Ledy Astudillo"
-                className="w-full h-full object-cover"
+    <section id="inicio" className="canvas-grid" onPointerMove={onPointerMove}>
+      <div className="shell flex flex-col items-center pb-16 pt-8 text-center md:pb-20">
+        <div className="relative h-64 w-full max-w-3xl sm:h-72">
+          <svg aria-hidden className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+            {practices.map((node, index) => (
+              <line
+                key={node.name}
+                x1={50}
+                y1={50}
+                x2={node.x}
+                y2={node.y}
+                vectorEffect="non-scaling-stroke"
+                strokeWidth={2}
+                className={cn("transition-[stroke] duration-300", index === active ? "stroke-orchid" : "stroke-line")}
               />
+            ))}
+          </svg>
+          <img
+            src={profileImage}
+            alt={`Retrato de ${profile.name}`}
+            width={512}
+            height={512}
+            className="absolute left-1/2 top-1/2 h-32 w-32 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-primary object-cover sm:h-48 sm:w-48"
+          />
+          {practices.map((node, index) => (
+            <div
+              key={node.name}
+              className="absolute -translate-x-1/2 -translate-y-1/2"
+              style={{ left: `${node.x}%`, top: `${node.y}%` }}
+            >
+              <button
+                type="button"
+                aria-pressed={index === active}
+                aria-label={node.name}
+                onClick={() => setActive(index)}
+                onPointerEnter={(event) => event.pointerType === "mouse" && setActive(index)}
+                className={cn(
+                  "node flex h-12 items-center gap-2 rounded-xl border-2 px-3 font-medium sm:px-4",
+                  index === active ? "border-orchid bg-orchid text-background" : "border-line bg-card",
+                )}
+              >
+                <node.icon aria-hidden className="h-5 w-5" />
+                <span className="hidden sm:inline">{node.name}</span>
+              </button>
             </div>
-            <div className="absolute -inset-4 rounded-full border border-primary/20 animate-pulse" />
-          </div>
-
-          {/* Status Badge */}
-          <Badge variant="secondary" className="mb-6 glass">
-            🎓 Último semestre - Ing. Sistemas
-          </Badge>
-
-          {/* Main Heading */}
-          <h1 className="text-5xl md:text-7xl font-bold mb-6 leading-tight">
-            Hola, soy{" "}
-            <span className="text-gradient">Ledy Astudillo</span>
-          </h1>
-
-          {/* Subtitle */}
-          <p className="text-xl md:text-2xl text-muted-foreground mb-4">
-            Estudiante de Ingeniería de Sistemas especializada en{" "}
-            <span className="text-primary font-semibold">análisis de requisitos</span>.
-          </p>
-
-          {/* Description */}
-          <p className="text-lg text-muted-foreground mb-12 max-w-2xl leading-relaxed">
-            Apasionada por transformar ideas complejas en soluciones claras y funcionales. 
-            Experta en SCRUM, historias de usuario y diseño de prototipos que conectan 
-            necesidades del negocio con implementación técnica.
-          </p>
-
-          {/* CTA Buttons */}
-          <div className="flex flex-col sm:flex-row gap-4 mb-16">
-            <Button
-              size="lg"
-              onClick={() => scrollToSection("contact")}
-              className="bg-primary hover:bg-primary-glow shadow-primary text-primary-foreground"
-            >
-              <MessageCircle className="mr-2 h-5 w-5" />
-              Hablemos
-            </Button>
-            
-            <Button
-              size="lg"
-              variant="outline"
-              className="border-primary/30 text-primary hover:bg-primary/10"
-            >
-              <Download className="mr-2 h-5 w-5" />
-              Descargar CV
-            </Button>
-          </div>
-
-          {/* Scroll Indicator */}
-          <button
-            onClick={() => scrollToSection("about")}
-            className="animate-bounce"
-          >
-            <ChevronDown className="h-8 w-8 text-primary" />
-          </button>
+          ))}
         </div>
+        <p
+          aria-live="polite"
+          className="mt-4 min-h-[2.75rem] max-w-sm text-[0.9375rem] leading-snug text-muted-foreground sm:min-h-0 sm:max-w-none"
+        >
+          <strong className="font-semibold text-orchid">{practices[active].name}.</strong> {practices[active].detail}
+        </p>
+
+        <h1 className="mt-7 text-5xl font-semibold leading-none tracking-tight sm:text-7xl">{profile.name}</h1>
+        <p className="mt-4 text-xl font-medium text-primary md:text-2xl">{profile.role}</p>
+        <p className="mt-4 max-w-[46ch] text-balance text-lg text-muted-foreground">{profile.statement}</p>
+
+        <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+          <Button asChild size="lg" className="h-12 text-base">
+            <a href="#contacto">
+              <Mail aria-hidden /> Hablemos
+            </a>
+          </Button>
+          <Button asChild size="lg" variant="outline" className="h-12 text-base">
+            <a href={profile.cv} download>
+              <Download aria-hidden /> Descargar CV
+            </a>
+          </Button>
+        </div>
+        <p className="mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-muted-foreground">
+          <span className="flex items-center gap-2">
+            <MapPin aria-hidden className="h-5 w-5" /> {profile.location}
+          </span>
+          <a
+            href={profile.linkedin}
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center gap-2 py-2 transition-colors hover:text-primary"
+          >
+            <Linkedin aria-hidden className="h-5 w-5" /> LinkedIn
+          </a>
+        </p>
       </div>
     </section>
   );

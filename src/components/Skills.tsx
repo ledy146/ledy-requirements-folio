@@ -1,164 +1,57 @@
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
-import { 
-  Users, 
-  FileText, 
-  Layers, 
-  Target,
-  Workflow,
-  PenTool,
-  Database,
-  GitBranch
-} from "lucide-react";
+import { useState } from "react";
+import { Languages } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { languages, skillAreas, skills, type SkillArea } from "@/data/portfolio";
 
 const Skills = () => {
-  const skillCategories = [
-    {
-      icon: Target,
-      title: "Análisis de Requisitos",
-      skills: [
-        { name: "Historias de Usuario", level: 95 },
-        { name: "Casos de Uso", level: 90 },
-        { name: "Análisis Funcional", level: 92 },
-        { name: "Requisitos No Funcionales", level: 85 }
-      ]
-    },
-    {
-      icon: Users,
-      title: "Metodologías Ágiles",
-      skills: [
-        { name: "SCRUM", level: 95 },
-        { name: "Sprint Planning", level: 90 },
-        { name: "Backlog Management", level: 88 },
-        { name: "Retrospectivas", level: 85 }
-      ]
-    },
-    {
-      icon: PenTool,
-      title: "Diseño y Prototipado",
-      skills: [
-        { name: "Wireframing", level: 88 },
-        { name: "Mockups", level: 85 },
-        { name: "User Journey", level: 90 },
-        { name: "Flujos de Usuario", level: 92 }
-      ]
-    },
-    {
-      icon: Workflow,
-      title: "Modelado de Procesos",
-      skills: [
-        { name: "Diagramas de Flujo", level: 90 },
-        { name: "BPMN", level: 85 },
-        { name: "Mapeo de Procesos", level: 88 },
-        { name: "Análisis de Procesos", level: 92 }
-      ]
-    }
-  ];
-
-  const tools = [
-    { name: "Jira", category: "Gestión" },
-    { name: "Confluence", category: "Documentación" },
-    { name: "Figma", category: "Prototipado" },
-    { name: "Miro", category: "Colaboración" },
-    { name: "Lucidchart", category: "Diagramas" },
-    { name: "Azure DevOps", category: "ALM" },
-    { name: "Balsamiq", category: "Wireframes" },
-    { name: "PlantUML", category: "Diagramas UML" },
-    { name: "Draw.io", category: "Diagramas" },
-    { name: "Notion", category: "Documentación" }
-  ];
-
-  const methodologies = [
-    { name: "SCRUM", icon: Users },
-    { name: "Design Thinking", icon: PenTool },
-    { name: "User-Centered Design", icon: Target },
-    { name: "BDD", icon: FileText },
-    { name: "Lean UX", icon: Layers },
-    { name: "Agile Testing", icon: GitBranch }
-  ];
+  const [area, setArea] = useState<SkillArea | null>(null);
+  const visible = area ? skills.filter((skill) => skill.area === area) : skills;
 
   return (
-    <section id="skills" className="py-20">
-      <div className="container mx-auto px-6">
-        <div className="max-w-6xl mx-auto">
-          {/* Header */}
-          <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-bold mb-6">
-              Habilidades <span className="text-gradient">Técnicas</span>
-            </h2>
-            <p className="text-xl text-muted-foreground max-w-3xl mx-auto">
-              Competencias especializadas en análisis de requisitos y metodologías ágiles
-            </p>
-          </div>
+    <section id="habilidades" className="shell section">
+      <h2 className="section-title">Habilidades</h2>
+      <div role="group" aria-label="Filtrar habilidades por área" className="mt-8 flex flex-wrap justify-center gap-2">
+        {[null, ...skillAreas].map((option) => (
+          <button
+            key={option ?? "todas"}
+            type="button"
+            aria-pressed={area === option}
+            onClick={() => setArea(option)}
+            className={cn(
+              "h-11 rounded-full border px-5 font-medium transition-colors",
+              area === option
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-line text-muted-foreground hover:border-primary hover:text-foreground",
+            )}
+          >
+            {option ?? "Todas"}
+          </button>
+        ))}
+      </div>
 
-          {/* Skills Grid */}
-          <div className="grid lg:grid-cols-2 gap-8 mb-16">
-            {skillCategories.map((category, index) => (
-              <Card key={index} className="glass shadow-card">
-                <CardContent className="p-6">
-                  <div className="flex items-center mb-6">
-                    <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center mr-4">
-                      <category.icon className="h-6 w-6 text-primary" />
-                    </div>
-                    <h3 className="text-xl font-semibold">{category.title}</h3>
-                  </div>
-                  <div className="space-y-4">
-                    {category.skills.map((skill, skillIndex) => (
-                      <div key={skillIndex}>
-                        <div className="flex justify-between items-center mb-2">
-                          <span className="text-sm font-medium">{skill.name}</span>
-                          <span className="text-sm text-muted-foreground">{skill.level}%</span>
-                        </div>
-                        <Progress value={skill.level} className="h-2" />
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+      <ul className="mt-10 flex flex-wrap justify-center gap-3">
+        {visible.map((skill) => (
+          <li
+            key={skill.name}
+            className="group flex w-[calc(50%-0.375rem)] flex-col items-center gap-3 rounded-xl border border-line bg-raised px-3 py-5 text-center transition-colors duration-300 animate-in fade-in hover:border-primary sm:w-40"
+          >
+            <span className="icon-tile transition-transform duration-300 group-hover:-translate-y-1">
+              <skill.icon aria-hidden className="h-6 w-6" />
+            </span>
+            <span className="text-[0.9375rem] font-medium leading-snug">{skill.name}</span>
+          </li>
+        ))}
+      </ul>
 
-          {/* Tools & Technologies */}
-          <div className="mb-16">
-            <h3 className="text-3xl font-bold text-center mb-12">
-              Herramientas y <span className="text-gradient">Tecnologías</span>
-            </h3>
-            <Card className="glass shadow-card">
-              <CardContent className="p-8">
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-                  {tools.map((tool, index) => (
-                    <div key={index} className="text-center p-4 rounded-lg hover:bg-primary/5 transition-colors">
-                      <div className="text-lg font-semibold mb-1">{tool.name}</div>
-                      <Badge variant="secondary" className="text-xs">
-                        {tool.category}
-                      </Badge>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Methodologies */}
-          <div>
-            <h3 className="text-3xl font-bold text-center mb-12">
-              Metodologías y <span className="text-gradient">Frameworks</span>
-            </h3>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
-              {methodologies.map((methodology, index) => (
-                <Card key={index} className="glass shadow-card hover:glow transition-all duration-300">
-                  <CardContent className="p-6 text-center">
-                    <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-primary/10 flex items-center justify-center">
-                      <methodology.icon className="h-8 w-8 text-primary" />
-                    </div>
-                    <h4 className="text-sm font-semibold">{methodology.name}</h4>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </div>
-        </div>
+      <div className="mx-auto mt-10 flex max-w-2xl flex-col items-center justify-center gap-x-8 gap-y-3 rounded-2xl bg-card px-6 py-5 sm:flex-row">
+        <h3 className="flex items-center gap-3 font-semibold">
+          <Languages aria-hidden className="h-6 w-6 text-orchid" /> Idiomas
+        </h3>
+        {languages.map((language) => (
+          <p key={language.name}>
+            {language.name} <span className="text-muted-foreground">({language.level})</span>
+          </p>
+        ))}
       </div>
     </section>
   );
