@@ -1,34 +1,70 @@
-import { useState, type FormEvent } from "react";
+import { useState, type ChangeEvent, type FormEvent } from "react";
 import { CircleAlert, CircleCheck, LoaderCircle, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { profile } from "@/data/portfolio";
-import { sendContactMessage } from "@/lib/email";
+import { sendContactMessage, type ContactMessage } from "@/lib/email";
+import { validateField, type ContactField } from "@/lib/validate-contact";
 
-const fieldClass =
-  "mt-2 w-full rounded-lg border border-input bg-background px-4 py-3 text-foreground transition-colors hover:border-primary";
+const empty: ContactMessage = { name: "", email: "", subject: "", message: "" };
+
+const fields: {
+  name: ContactField;
+  label: string;
+  maxLength: number;
+  type?: string;
+  autoComplete?: string;
+  multiline?: boolean;
+  wide?: boolean;
+}[] = [
+  { name: "name", label: "Nombre", maxLength: 100, autoComplete: "name" },
+  { name: "email", label: "Correo", maxLength: 150, type: "email", autoComplete: "email" },
+  { name: "subject", label: "Asunto", maxLength: 150, wide: true },
+  { name: "message", label: "Mensaje", maxLength: 2000, multiline: true, wide: true },
+];
 
 const ContactForm = () => {
+  const [values, setValues] = useState(empty);
+  const [errors, setErrors] = useState<Partial<ContactMessage>>({});
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
+
+  const validate = (field: ContactField, value: string) =>
+    setErrors((current) => ({ ...current, [field]: validateField(field, value) }));
+
+  const onChange = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const field = event.target.name as ContactField;
+    setValues({ ...values, [field]: event.target.value });
+    // Si el campo ya tenía un error, se corrige mientras escribe
+    if (errors[field]) validate(field, event.target.value);
+    if (status === "sent") setStatus("idle");
+  };
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (status === "sending") return;
     const form = event.currentTarget;
-    const data = new FormData(form);
-    const value = (field: string) => String(data.get(field) ?? "").trim();
 
     // Campo trampa: las personas no lo ven, los bots suelen llenarlo
-    if (value("website")) return;
+    if (new FormData(form).get("website")) return;
+
+    const found = Object.fromEntries(fields.map(({ name }) => [name, validateField(name, values[name])]));
+    setErrors(found);
+    const firstInvalid = fields.find(({ name }) => found[name]);
+    if (firstInvalid) {
+      setStatus("idle");
+      form.querySelector<HTMLElement>(`[name="${firstInvalid.name}"]`)?.focus();
+      return;
+    }
 
     setStatus("sending");
     try {
       await sendContactMessage({
-        name: value("name"),
-        email: value("email"),
-        subject: value("subject"),
-        message: value("message"),
+        name: values.name.trim(),
+        email: values.email.trim(),
+        subject: values.subject.trim(),
+        message: values.message.trim(),
       });
-      form.reset();
+      setValues(empty);
       setStatus("sent");
     } catch (error) {
       console.error(error);
@@ -37,25 +73,57 @@ const ContactForm = () => {
   };
 
   return (
-    <form onSubmit={onSubmit} className="relative rounded-2xl bg-card p-6 sm:p-8">
+    <form noValidate onSubmit={onSubmit} className="relative rounded-2xl bg-card p-6 sm:p-8">
       <h3 className="text-xl font-semibold">Escríbeme un mensaje</h3>
+      <p className="mt-1 text-[0.9375rem] text-muted-foreground">
+        Los campos con <span className="font-semibold text-orchid">*</span> son obligatorios.
+      </p>
       <div className="mt-5 grid gap-5 sm:grid-cols-2">
-        <label className="font-medium">
-          Nombre
-          <input name="name" required maxLength={100} autoComplete="name" className={fieldClass} />
-        </label>
-        <label className="font-medium">
-          Correo
-          <input name="email" type="email" required maxLength={150} autoComplete="email" className={fieldClass} />
-        </label>
-        <label className="font-medium sm:col-span-2">
-          Asunto
-          <input name="subject" required maxLength={150} className={fieldClass} />
-        </label>
-        <label className="font-medium sm:col-span-2">
-          Mensaje
-          <textarea name="message" required maxLength={5000} rows={5} className={fieldClass} />
-        </label>
+        {fields.map((field) => {
+          const error = errors[field.name];
+          const id = `contacto-${field.name}`;
+          const control = {
+            id,
+            name: field.name,
+            value: values[field.name],
+            maxLength: field.maxLength,
+            autoComplete: field.autoComplete,
+            readOnly: status === "sending",
+            required: true,
+            "aria-invalid": Boolean(error),
+            "aria-describedby": error ? `${id}-error` : undefined,
+            onChange,
+            // Al salir de un campo vacío no se reclama nada: eso se revisa al enviar
+            onBlur: () => values[field.name].trim() && validate(field.name, values[field.name]),
+            className: cn(
+              "mt-2 w-full rounded-lg border bg-background px-4 py-3 text-foreground transition-colors",
+              error ? "border-destructive" : "border-input hover:border-primary",
+            ),
+          };
+          return (
+            <div key={field.name} className={cn(field.wide && "sm:col-span-2")}>
+              <div className="flex items-baseline justify-between gap-3">
+                <label htmlFor={id} className="font-medium">
+                  {field.label}{" "}
+                  <span aria-hidden className="text-orchid">
+                    *
+                  </span>
+                </label>
+                {field.multiline && (
+                  <span className="text-sm tabular-nums text-muted-foreground">
+                    {values[field.name].length}/{field.maxLength}
+                  </span>
+                )}
+              </div>
+              {field.multiline ? <textarea rows={5} {...control} /> : <input type={field.type ?? "text"} {...control} />}
+              {error && (
+                <p id={`${id}-error`} className="mt-1.5 flex gap-2 text-[0.9375rem] leading-snug text-destructive">
+                  <CircleAlert aria-hidden className="mt-0.5 h-4 w-4 shrink-0" /> {error}
+                </p>
+              )}
+            </div>
+          );
+        })}
       </div>
       <div aria-hidden className="absolute h-px w-px overflow-hidden opacity-0">
         <input name="website" tabIndex={-1} autoComplete="off" />
