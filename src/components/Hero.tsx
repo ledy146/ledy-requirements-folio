@@ -2,7 +2,6 @@ import { useState, type PointerEvent } from "react";
 import { Download, Linkedin, Mail, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import profileImage from "@/assets/profile-image.jpg";
 import { practices, profile } from "@/data/portfolio";
 
 const Hero = () => {
@@ -36,11 +35,11 @@ const Hero = () => {
             ))}
           </svg>
           <img
-            src={profileImage}
+            src="/images/portrait.webp"
             alt={`Retrato de ${profile.name}`}
             width={512}
             height={512}
-            className="absolute left-1/2 top-1/2 h-32 w-32 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-primary object-cover sm:h-48 sm:w-48"
+            className="absolute left-1/2 top-1/2 h-32 w-32 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-primary object-cover object-[center_30%] sm:h-48 sm:w-48"
           />
           {practices.map((node, index) => (
             <div

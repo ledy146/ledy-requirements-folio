@@ -16,7 +16,7 @@ export const profile = {
   email: "ledy152016@gmail.com",
   linkedin: "https://linkedin.com/in/ledyastudillo",
   linkedinLabel: "in/ledyastudillo",
-  cv: "/Ledy-Astudillo-CV.pdf",
+  cv: "/docs/Ledy-Astudillo-CV.pdf",
 };
 
 export const navItems = [
